@@ -1,0 +1,58 @@
+// Scripting and media-manipulation workspace: Python 3.13 + Node 24 + the Claude Code extension.
+// Written for desolate (a VM per workspace, VSCodium in the browser), and also valid in
+// VS Code Dev Containers and Codespaces.
+{
+  "name": "scripting-media",
+
+  // Prebuilt multi-arch image (arm64 for Apple silicon). Python comes from the image, so the
+  // Python *feature* (and its pipx problems in a desolate workspace) is not needed.
+  "image": "mcr.microsoft.com/devcontainers/python:3.13-bookworm",
+  "remoteUser": "vscode",
+
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/git-lfs:1": {},
+    // Command-line media tools, baked into the image at build time.
+    "ghcr.io/rocker-org/devcontainer-features/apt-packages:1": {
+      "packages": "graphviz,ffmpeg,imagemagick,ghostscript,poppler-utils,qpdf,librsvg2-bin,libimage-exiftool-perl,jq,libpango-1.0-0,libpangoft2-1.0-0,libharfbuzz-subset0,fonts-dejavu,fonts-liberation,fonts-noto-core,fonts-noto-color-emoji"
+    }
+  },
+  // pip --user, not pipx or a global install: in a desolate workspace the container's user
+  // takes your Mac user's number (501...), and owns its home but not /usr/local.
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/vscode/.local/bin"
+  },
+  "postCreateCommand": "pip install --user --no-warn-script-location ged4py graphviz weasyprint jinja2 pandas pillow pypdf reportlab cairosvg && if [ -f requirements.txt ]; then pip install --user -r requirements.txt; fi && if [ -f package.json ]; then npm install; fi",
+
+  "customizations": {
+    "vscode": {
+      // desolate's editor is VSCodium, which installs from Open VSX: every id here is
+      // published there (so basedpyright, not Pylance).
+      "extensions": [
+        // Claude Code as an editor extension (no separate CLI feature).
+        "anthropic.claude-code",
+        "ms-python.python",
+        "detachhead.basedpyright",
+        "charliermarsh.ruff",
+        "esbenp.prettier-vscode",
+        "tomoki1207.pdf",
+        "jock.svg",
+        "mechatroner.rainbow-csv"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" },
+        "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[html]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        "[css]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+        // Generated output stays out of search results.
+        "search.exclude": { "**/out": true, "**/node_modules": true }
+      }
+    }
+  }
+}
+
